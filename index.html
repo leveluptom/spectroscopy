@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spettrometro da tasca</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: strumento da banco di laboratorio, preciso e calmo
+   IDEA: l'oculare dello spettroscopio: campo scuro, arcobaleno, scala graduata
+   PICTURE: la foto con la linea di misura e il grafico, affiancati e vivi
+   COLOUR and TYPE: bianco e inchiostro, campo nero della fotocamera, lo spettro come unico colore; Archivo
+   LAYOUT: titolo con riga spettrale, banco di lavoro a due pannelli, pannelli di calibrazione e dati sotto */
+:root{--bg:#fff;--ink:#15171b;--mute:#5b616a;--line:#e2e4e8;--panel:#f4f5f6;--acc:#d9480f;--cR:#d93a3a;--cG:#1f9d55;--cB:#2f5bd3;--grid:#eceef1;--stage:#0b0c0e;--wbg:#fff1e6;--wink:#8a2c00;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111214;--ink:#ebecee;--mute:#9aa0a8;--line:#2b2e33;--panel:#191a1d;--acc:#ff8a4c;--cR:#ff6b6b;--cG:#4cd98a;--cB:#7aa2ff;--grid:#222429;--wbg:#3a1d0c;--wink:#ffc9a6;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#111214;--ink:#ebecee;--mute:#9aa0a8;--line:#2b2e33;--panel:#191a1d;--acc:#ff8a4c;--cR:#ff6b6b;--cG:#4cd98a;--cB:#7aa2ff;--grid:#222429;--wbg:#3a1d0c;--wink:#ffc9a6;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}
+.wrap{max-width:1360px;margin:0 auto}
+header.band{padding-bottom:16px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 8px;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+header p{margin:0;max-width:70ch;color:var(--mute)}
+.rule{height:8px;background:linear-gradient(90deg,#5b00a8,#2b3bff 13%,#0096ff 26%,#00c48c 41%,#b8dc00 55%,#ffc000 66%,#ff5a00 80%,#b80000)}
+.work{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.work{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
+h2{font-size:20px;line-height:1.2;margin:0 0 8px;font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.btn{appearance:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:500;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,input:focus-visible,select:focus-visible,.chip:focus-visible,.seg button:focus-visible,label.btn:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.stage{background:var(--stage);border-radius:10px;display:grid;place-items:center;min-height:240px;overflow:hidden}
+#img{touch-action:none;display:block;cursor:crosshair}
+.fig{position:relative;height:clamp(300px,40vw,440px);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{appearance:none;border:0;background:var(--bg);color:var(--ink);font:inherit;font-size:15px;min-height:42px;padding:0 12px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:disabled{opacity:.4;cursor:default}
+.chk{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 4px;font-size:15px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--acc);margin:0}
+.sw{width:14px;height:3px;border-radius:2px;display:inline-block}
+.rng{display:inline-flex;align-items:center;gap:8px;font-size:15px;min-height:44px}
+input[type=range]{accent-color:var(--acc);width:130px}
+select,input[type=number]{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 10px}
+input[type=number]{width:110px}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0}
+.warn{background:var(--wbg);color:var(--wink);border-radius:8px;padding:10px 12px;font-size:14px;margin-top:10px}
+.warn .btn{margin-top:8px;min-height:38px}
+.readout{font-size:14px;color:var(--mute);min-height:22px;margin-top:8px;overflow-wrap:anywhere}
+.lower{display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));border-top:1px solid var(--line)}
+.panel>p{margin:0 0 10px;font-size:15px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.chip{appearance:none;font:inherit;font-size:14px;min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.sel{font-size:15px;margin:4px 0 8px}
+.sel b{font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:500;color:var(--mute)}
+th:first-child,td:first-child{text-align:left}
+td.e{color:var(--mute);text-align:left;white-space:normal}
+.x{border:0;background:none;color:var(--mute);min-width:36px;min-height:34px;cursor:pointer;font-size:18px;border-radius:6px}
+.x:hover{color:var(--acc)}
+.fit{font-size:15px;margin:10px 0 0}
+.tips{margin:0;padding-left:18px;font-size:15px}
+.tips li{margin-bottom:8px}
+textarea{width:100%;height:140px;font:13px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:8px;margin-top:10px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){input[type=range]{width:110px}.btn{padding:0 11px}}
+</style>
+</head>
+<body>
+<span id="probe" hidden></span>
+<header class="band"><div class="wrap">
+  <h1>Spettrometro da tasca</h1>
+  <p>Fotografa uno spettro con lo spettroscopio montato sul telefono, traccia una linea lungo l'arcobaleno e leggi il profilo di intensità. Con due righe note lo calibri in nanometri.</p>
+</div></header>
+<div class="rule" aria-hidden="true"></div>
+
+<main class="band"><div class="wrap work">
+  <section aria-label="Foto">
+    <div class="bar">
+      <label class="btn pri">Scatta foto<input class="vh" type="file" accept="image/*" capture="environment" id="shot"></label>
+      <label class="btn">Carica immagine<input class="vh" type="file" accept="image/*" id="pick"></label>
+      <button class="btn" id="live" type="button">Fotocamera dal vivo</button>
+      <button class="btn" id="auto" type="button">Trova lo spettro</button>
+    </div>
+    <div class="stage" id="stage"><canvas id="img" aria-label="Foto dello spettro con la linea di misura"></canvas></div>
+    <video id="vid" playsinline muted hidden></video>
+    <div class="bar" id="livebar" hidden style="margin-top:10px">
+      <label class="rng" id="expwrap" hidden>Esposizione <input type="range" id="exp"></label>
+      <span class="note" style="margin:0">Il grafico si aggiorna dal vivo.</span>
+    </div>
+    <div class="bar" style="margin-top:10px">
+      <label class="rng">Spessore banda <input type="range" id="band" min="1" max="61" step="2" value="21"> <output id="bandv">21 px</output></label>
+    </div>
+    <p class="note" id="imnote"></p>
+    <p class="note">Trascina i due cerchi per spostare gli estremi, trascina la linea per spostarla, oppure traccia una linea nuova. Il cerchio pieno è il pixel 0.</p>
+    <div class="warn" id="warn" hidden></div>
+  </section>
+
+  <section aria-label="Grafico">
+    <div class="bar">
+      <div class="seg" role="group" aria-label="Asse orizzontale">
+        <button type="button" id="xpx" aria-pressed="true">Pixel</button>
+        <button type="button" id="xnm" aria-pressed="false">Nanometri</button>
+      </div>
+      <select id="qty" aria-label="Grandezza">
+        <option value="I">Intensità</option>
+        <option value="T">Trasmittanza I/I₀</option>
+        <option value="A">Assorbanza</option>
+      </select>
+      <label class="chk"><input type="checkbox" id="norm" checked> Normalizza</label>
+    </div>
+    <div class="bar">
+      <label class="chk"><input type="checkbox" id="chL" checked><span class="sw" style="background:var(--ink)"></span>Luminosità</label>
+      <label class="chk"><input type="checkbox" id="chR"><span class="sw" style="background:var(--cR)"></span>R</label>
+      <label class="chk"><input type="checkbox" id="chG"><span class="sw" style="background:var(--cG)"></span>G</label>
+      <label class="chk"><input type="checkbox" id="chB"><span class="sw" style="background:var(--cB)"></span>B</label>
+      <label class="rng">Smussa <input type="range" id="smooth" min="0" max="10" value="1"></label>
+    </div>
+    <div class="fig" id="fig"><canvas id="plot" aria-label="Grafico del profilo di intensità"></canvas></div>
+    <div class="readout" id="readout" aria-live="polite"></div>
+  </section>
+</div></main>
+
+<section class="band lower"><div class="wrap lower" style="border:0;padding:0">
+  <div class="panel">
+    <h2>Calibrazione</h2>
+    <p>Fotografa una sorgente con righe note, tocca un picco nel grafico e indica la sua lunghezza d'onda. Servono almeno due punti.</p>
+    <div class="sel">Picco scelto: <b id="selv">nessuno</b></div>
+    <div class="chips" id="chips"></div>
+    <div class="bar">
+      <input type="number" id="nm" step="0.1" min="200" max="1200" placeholder="nm" aria-label="Lunghezza d'onda in nanometri">
+      <button class="btn pri" id="addcal" type="button">Aggiungi punto</button>
+      <label class="chk"><input type="checkbox" id="snap" checked> Aggancia al picco</label>
+    </div>
+    <div class="scroll"><table><thead><tr><th>Pixel</th><th>λ (nm)</th><th>Scarto (nm)</th><th></th></tr></thead><tbody id="caltab"></tbody></table></div>
+    <p class="fit" id="fit"></p>
+    <div class="bar" style="margin-top:10px">
+      <select id="deg" aria-label="Tipo di fit" hidden><option value="1">Fit lineare</option><option value="2">Fit quadratico</option></select>
+      <button class="btn" id="clrcal" type="button">Azzera calibrazione</button>
+    </div>
+    <div class="warn" id="calwarn" hidden>La linea è stata spostata (o l'immagine ha un'altra risoluzione) dopo la calibrazione: i nanometri non sono più affidabili.<br><button class="btn" id="restore" type="button">Riporta la linea della calibrazione</button></div>
+  </div>
+
+  <div class="panel">
+    <h2>Riferimento e assorbimento</h2>
+    <p>Per uno spettro di assorbimento fotografa prima la luce senza campione e salvala come riferimento I₀, poi fotografa con il campione. La trasmittanza è I/I₀, l'assorbanza −log₁₀(I/I₀). Tra le due foto non muovere telefono, sorgente e linea.</p>
+    <div class="bar">
+      <button class="btn pri" id="setref" type="button">Salva come riferimento I₀</button>
+      <button class="btn" id="clrref" type="button" disabled>Rimuovi</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="showref" checked> Mostra il riferimento nel grafico (tratteggiato)</label>
+    <p class="note" id="refv">Nessun riferimento salvato.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Picchi e dati</h2>
+    <label class="rng">Sensibilità <input type="range" id="prom" min="1" max="30" value="6"> <output id="promv">6%</output></label>
+    <div class="scroll"><table><thead><tr><th>#</th><th>Pixel</th><th>λ (nm)</th><th>Valore</th></tr></thead><tbody id="pktab"></tbody></table></div>
+    <div class="bar" style="margin-top:14px">
+      <select id="fmt" aria-label="Formato CSV"><option value="it">CSV per Excel italiano (; e virgola)</option><option value="en">CSV internazionale (, e punto)</option></select>
+    </div>
+    <div class="bar">
+      <button class="btn pri" id="dlcsv" type="button">Scarica CSV</button>
+      <button class="btn" id="cpcsv" type="button">Copia dati</button>
+      <button class="btn" id="dlpng" type="button">Scarica grafico</button>
+    </div>
+    <p class="note" id="msg" aria-live="polite"></p>
+    <textarea id="csvbox" hidden aria-label="Dati CSV da copiare"></textarea>
+  </div>
+
+  <div class="panel">
+    <h2>Per una buona foto</h2>
+    <ul class="tips">
+      <li>Lavora al buio, con la sorgente vicina alla fenditura e il telefono ben fermo.</li>
+      <li>Se l'app fotocamera lo permette, blocca messa a fuoco ed esposizione e abbassa l'esposizione: le righe più luminose non devono arrivare a 255, altrimenti il picco risulta «tagliato».</li>
+      <li>Per calibrare va bene una lampada fluorescente compatta o un tubo al neon: le righe del mercurio a 435,8 e 546,1 nm e quella dell'europio a 611,6 nm si riconoscono facilmente.</li>
+      <li>La calibrazione resta valida finché spettroscopio, telefono e linea restano gli stessi: puoi scattare altre foto e la linea viene mantenuta.</li>
+    </ul>
+  </div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const nf=(v,d=1)=>Number.isFinite(v)?v.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:false}):'—';
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const S={w:0,h:0,data:null,line:null,band:21,smooth:1,ch:{L:true,R:false,G:false,B:false},xmode:'px',qty:'I',norm:true,cal:[],deg:1,fit:null,calKey:null,ref:null,showRef:true,sel:null,prom:6,prof:null,ser:null,peaks:[],hover:null,live:null,fmt:'it'};
+const imgC=$('img'),ictx=imgC.getContext('2d'),plotC=$('plot'),pctx=plotC.getContext('2d');
+const src=document.createElement('canvas'),sctx=src.getContext('2d',{willReadFrequently:true});
+const probe=$('probe');
+const col=v=>{probe.style.color='var('+v+')';return getComputedStyle(probe).color};
+let scale=1,raf=0,drag=null,oldLine=null,geo=null,msgT=0;
+const PRESETS=[[404.7,'viola, Hg'],[435.8,'blu, Hg'],[487.7,'azzurro, Tb'],[546.1,'verde, Hg'],[578.0,'giallo, Hg 577–579'],[611.6,'rosso, Eu'],[532,'laser verde'],[650,'laser rosso (circa)']];
+
+function msg(t){$('msg').textContent=t;clearTimeout(msgT);if(t)msgT=setTimeout(()=>{$('msg').textContent=''},7000)}
+function note(t){$('imnote').textContent=t}
+
+function wl2rgb(l){let r=0,g=0,b=0;
+  if(l>=380&&l<440){r=-(l-440)/60;b=1}else if(l>=440&&l<490){g=(l-440)/50;b=1}else if(l>=490&&l<510){g=1;b=-(l-510)/20}
+  else if(l>=510&&l<580){r=(l-510)/70;g=1}else if(l>=580&&l<645){r=1;g=-(l-645)/65}else if(l>=645&&l<=780){r=1}
+  let f=0;if(l>=380&&l<420)f=.3+.7*(l-380)/40;else if(l>=420&&l<=700)f=1;else if(l>700&&l<=780)f=.3+.7*(780-l)/80;
+  return[r*f,g*f,b*f]}
+
+/* Immagine di esempio: lampada fluorescente simulata vista con un reticolo */
+function makeSample(){const W=1400,H=700,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),im=g.createImageData(W,H),d=im.data;
+  const lines=[[404.7,.2,1.3],[435.8,.72,1.3],[487.7,.36,1.6],[542.4,.22,1.4],[546.1,.86,1.3],[578,.46,2.2],[587.6,.18,1.6],[611.6,.84,1.6],[625.7,.18,1.8],[631.1,.16,1.8],[650,.09,2]];
+  const bumps=[[490,.05,16],[545,.05,22],[612,.06,12]];
+  const colR=new Float32Array(W),colG=new Float32Array(W),colB=new Float32Array(W);
+  for(let x=0;x<W;x++){const lx=400+(x-220)/3.2;let r=0,gg=0,b=0;
+    for(const[l,s,w]of lines){const k=s*Math.exp(-.5*((lx-l)/w)**2);if(k<1e-4)continue;const c3=wl2rgb(l);r+=k*c3[0];gg+=k*c3[1];b+=k*c3[2]}
+    for(const[l,s,w]of bumps){const k=s*Math.exp(-.5*((lx-l)/w)**2);const c3=wl2rgb(lx);r+=k*c3[0];gg+=k*c3[1];b+=k*c3[2]}
+    colR[x]=r*240;colG[x]=gg*240;colB[x]=b*240}
+  for(let y=0;y<H;y++){const v=Math.exp(-(((y-360)/50)**4));for(let x=0;x<W;x++){const i=(y*W+x)*4,n=()=>6+Math.random()*5;
+    d[i]=cl(colR[x]*v+n(),0,255);d[i+1]=cl(colG[x]*v+n(),0,255);d[i+2]=cl(colB[x]*v+n(),0,255);d[i+3]=255}}
+  g.putImageData(im,0,0);return c}
+
+function relLine(){return S.line&&S.w?{x1:S.line.x1/S.w,y1:S.line.y1/S.h,x2:S.line.x2/S.w,y2:S.line.y2/S.h}:null}
+function key(){const r=relLine();return r?{...r,w:S.w,h:S.h}:null}
+function calMoved(){const k=S.calKey,r=relLine();if(!k||!r||!S.cal.length)return false;if(k.w!==S.w||k.h!==S.h)return true;return Math.max(Math.abs(k.x1-r.x1),Math.abs(k.y1-r.y1),Math.abs(k.x2-r.x2),Math.abs(k.y2-r.y2))>.0015}
+
+function setImage(el,w,h,keep){const rel=relLine();const k=Math.min(1,3000/Math.max(w,h));const W=Math.max(2,Math.round(w*k)),H=Math.max(2,Math.round(h*k));
+  src.width=W;src.height=H;sctx.drawImage(el,0,0,W,H);S.w=W;S.h=H;S.data=sctx.getImageData(0,0,W,H).data;
+  if(keep&&rel)S.line={x1:rel.x1*W,y1:rel.y1*H,x2:rel.x2*W,y2:rel.y2*H};else autoDetect()}
+
+function autoDetect(){const W=S.w,H=S.h,d=S.data;if(!d)return;const st=Math.max(1,Math.round(Math.max(W,H)/500));
+  let m=0;for(let y=0;y<H;y+=st)for(let x=0;x<W;x+=st){const i=(y*W+x)*4,L=.299*d[i]+.587*d[i+1]+.114*d[i+2];if(L>m)m=L}
+  const th=Math.max(m*.3,18),P=[];let sw=0,sx=0,sy=0;
+  for(let y=0;y<H;y+=st)for(let x=0;x<W;x+=st){const i=(y*W+x)*4,L=.299*d[i]+.587*d[i+1]+.114*d[i+2];if(L>th){P.push(x,y,L);sw+=L;sx+=L*x;sy+=L*y}}
+  if(P.length<30){S.line={x1:W*.1,y1:H/2,x2:W*.9,y2:H/2};return}
+  const cx=sx/sw,cy=sy/sw;let a=0,b=0,c=0;
+  for(let k=0;k<P.length;k+=3){const L=P[k+2],dx=P[k]-cx,dy=P[k+1]-cy;a+=L*dx*dx;b+=L*dy*dy;c+=L*dx*dy}a/=sw;b/=sw;c/=sw;
+  const t=.5*Math.atan2(2*c,a-b);let ux=Math.cos(t),uy=Math.sin(t);if(ux<-1e-6||(Math.abs(ux)<=1e-6&&uy<0)){ux=-ux;uy=-uy}
+  const ts=[];for(let k=0;k<P.length;k+=3)ts.push((P[k]-cx)*ux+(P[k+1]-cy)*uy);ts.sort((p,q)=>p-q);
+  const lo=ts[Math.floor(ts.length*.01)],hi=ts[Math.floor(ts.length*.99)],pad=(hi-lo)*.06;
+  const l2=(a+b)/2-Math.sqrt(((a-b)/2)**2+c*c),sd=Math.sqrt(Math.max(l2,0));
+  S.band=cl(2*Math.round(sd*.6)+1,3,41);$('band').value=S.band;
+  S.line={x1:cl(cx+ux*(lo-pad),0,W-1),y1:cl(cy+uy*(lo-pad),0,H-1),x2:cl(cx+ux*(hi+pad),0,W-1),y2:cl(cy+uy*(hi+pad),0,H-1)}}
+
+function profile(){const Ln=S.line;if(!Ln||!S.data){S.prof=null;return}
+  const dx=Ln.x2-Ln.x1,dy=Ln.y2-Ln.y1,L=Math.hypot(dx,dy);if(L<4){S.prof=null;return}
+  const n=Math.round(L)+1,ux=dx/L,uy=dy/L,px=-uy,py=ux,st=L/(n-1),hw=(S.band-1)/2,W=S.w,H=S.h,d=S.data;
+  const R=new Float32Array(n),G=new Float32Array(n),B=new Float32Array(n);let sat=0,tot=0;
+  for(let i=0;i<n;i++){const bx=Ln.x1+ux*st*i,by=Ln.y1+uy*st*i;let r=0,g=0,b=0,c=0;
+    for(let j=-hw;j<=hw;j++){const x=bx+px*j,y=by+py*j,xi=Math.floor(x),yi=Math.floor(y);if(xi<0||yi<0||xi>=W-1||yi>=H-1)continue;
+      const fx=x-xi,fy=y-yi,i0=(yi*W+xi)*4,i1=i0+4,i2=i0+W*4,i3=i2+4,w0=(1-fx)*(1-fy),w1=fx*(1-fy),w2=(1-fx)*fy,w3=fx*fy;
+      r+=d[i0]*w0+d[i1]*w1+d[i2]*w2+d[i3]*w3;g+=d[i0+1]*w0+d[i1+1]*w1+d[i2+1]*w2+d[i3+1]*w3;b+=d[i0+2]*w0+d[i1+2]*w1+d[i2+2]*w2+d[i3+2]*w3;c++;
+      tot++;const ni=w0+w2>=.5?(w0>=w2?i0:i2):(w1>=w3?i1:i3);if(d[ni]>=250||d[ni+1]>=250||d[ni+2]>=250)sat++}
+    R[i]=c?r/c:0;G[i]=c?g/c:0;B[i]=c?b/c:0}
+  S.prof={n,R,G,B,sat:tot?sat/tot:0}}
+
+function smooth(a,k){if(!k)return a;const n=a.length,o=new Float32Array(n);for(let i=0;i<n;i++){let s=0,c=0;for(let j=Math.max(0,i-k);j<=Math.min(n-1,i+k);j++){s+=a[j];c++}o[i]=s/c}return o}
+function luma(R,G,B){const o=new Float32Array(R.length);for(let i=0;i<R.length;i++)o[i]=.299*R[i]+.587*G[i]+.114*B[i];return o}
+function resample(a,n){if(a.length===n)return a;const o=new Float32Array(n),m=a.length-1;for(let i=0;i<n;i++){const t=n>1?i/(n-1)*m:0,k=Math.min(Math.floor(t),m-1),f=t-k;o[i]=a[k]*(1-f)+a[k+1]*f}return o}
+
+function doFit(){const c=S.cal;S.fit=null;if(c.length<2)return;const deg=S.deg===2&&c.length>=3?2:1,m=deg+1;
+  const pc=c.reduce((s,q)=>s+q.p,0)/c.length,ps=1000,A=[];for(let r=0;r<m;r++)A.push(new Array(m+1).fill(0));
+  for(const q of c){const z=(q.p-pc)/ps,v=[1,z,z*z];for(let r=0;r<m;r++){for(let k=0;k<m;k++)A[r][k]+=v[r]*v[k];A[r][m]+=v[r]*q.l}}
+  for(let i=0;i<m;i++){let p=i;for(let r=i+1;r<m;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];if(Math.abs(A[i][i])<1e-12)return;
+    for(let r=0;r<m;r++)if(r!==i){const f=A[r][i]/A[i][i];for(let k=i;k<=m;k++)A[r][k]-=f*A[i][k]}}
+  const co=A.map((row,i)=>row[m]/row[i]);if(deg===1&&Math.abs(co[1])<1e-9)return;S.fit={deg,co,pc,ps}}
+function lam(p){const f=S.fit,z=(p-f.pc)/f.ps;return f.co[0]+f.co[1]*z+(f.deg===2?f.co[2]*z*z:0)}
+function disp(p){const f=S.fit;return(f.co[1]+(f.deg===2?2*f.co[2]*(p-f.pc)/f.ps:0))/f.ps}
+
+function series(){const p=S.prof;if(!p)return null;const n=p.n,k=S.smooth;
+  const I={R:smooth(p.R,k),G:smooth(p.G,k),B:smooth(p.B,k)};I.L=luma(I.R,I.G,I.B);
+  let ref=null;if(S.ref){ref={R:smooth(resample(S.ref.R,n),k),G:smooth(resample(S.ref.G,n),k),B:smooth(resample(S.ref.B,n),k)};ref.L=luma(ref.R,ref.G,ref.B)}
+  if(S.qty!=='I'&&!ref)S.qty='I';
+  const Y={};let refY=null;
+  if(S.qty!=='I'){for(const c of'LRGB'){const o=new Float32Array(n);for(let i=0;i<n;i++){const t=I[c][i]/Math.max(ref[c][i],1);o[i]=S.qty==='T'?t:-Math.log10(Math.max(t,1e-3))}Y[c]=o}}
+  else{let m=1;if(S.norm){m=1e-9;for(const c of'LRGB')if(S.ch[c])for(const v of I[c])if(v>m)m=v;if(ref&&S.showRef)for(const v of ref.L)if(v>m)m=v}
+    for(const c of'LRGB'){const o=new Float32Array(n);for(let i=0;i<n;i++)o[i]=I[c][i]/m;Y[c]=o}
+    if(ref&&S.showRef){refY=new Float32Array(n);for(let i=0;i<n;i++)refY[i]=ref.L[i]/m}}
+  const nm=!!S.fit&&S.xmode==='nm',xs=new Float64Array(n);for(let i=0;i<n;i++)xs[i]=nm?lam(i):i;
+  const mc=['L','R','G','B'].find(c=>S.ch[c])||'L';
+  return{n,xs,I,Y,refY,refL:ref?ref.L:null,nm,main:Y[mc]}}
+
+function parab(y,i){if(i<1||i>=y.length-1)return 0;const a=y[i-1],b=y[i],c=y[i+1],d=a-2*b+c;return d<0?cl(.5*(a-c)/d,-.5,.5):0}
+function snap(i0){const y=S.ser.I.L,n=y.length;let b=cl(Math.round(i0),1,n-2);const lo=Math.max(1,b-8),hi=Math.min(n-2,b+8);for(let i=lo;i<=hi;i++)if(y[i]>y[b])b=i;return b+parab(y,b)}
+function findPeaks(y){const n=y.length;let mn=Infinity,mx=-Infinity;for(const v of y){if(v<mn)mn=v;if(v>mx)mx=v}const thr=(mx-mn)*S.prom/100;const out=[];
+  for(let i=2;i<n-2;i++){const v=y[i];if(!(v>=y[i-1]&&v>y[i+1]&&v>=y[i-2]&&v>y[i+2]))continue;
+    let l=v,j=i-1;while(j>=0&&y[j]<=v){if(y[j]<l)l=y[j];j--}if(j<0)l=Math.min(l,v);
+    let r=v;j=i+1;while(j<n&&y[j]<=v){if(y[j]<r)r=y[j];j++}
+    const pr=v-Math.max(l,r);if(pr>=thr&&pr>0)out.push({i:i+parab(y,i),v,pr})}
+  return out.sort((a,b)=>b.pr-a.pr).slice(0,40).sort((a,b)=>a.i-b.i)}
+
+function update(){profile();S.ser=series();S.peaks=S.ser?findPeaks(S.ser.main).map(p=>({...p,x:S.ser.nm?lam(p.i):p.i})):[];render()}
+function sched(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;update()})}
+function render(){drawImg();drawPlot();readout();ui()}
+
+function drawImg(){const st=$('stage'),cw=st.clientWidth;if(!S.w||!cw)return;const maxH=Math.max(220,Math.min(innerHeight*.6,620));
+  const s=Math.min(cw/S.w,maxH/S.h);scale=s;const W=Math.max(1,Math.round(S.w*s)),H=Math.max(1,Math.round(S.h*s)),dpr=window.devicePixelRatio||1;
+  if(imgC.width!==Math.round(W*dpr)||imgC.height!==Math.round(H*dpr)){imgC.width=Math.round(W*dpr);imgC.height=Math.round(H*dpr)}
+  imgC.style.width=W+'px';imgC.style.height=H+'px';const g=ictx;g.setTransform(dpr,0,0,dpr,0,0);g.imageSmoothingQuality='high';g.drawImage(src,0,0,W,H);
+  const L=S.line;if(!L)return;const a={x:L.x1*s,y:L.y1*s},b={x:L.x2*s,y:L.y2*s},len=Math.hypot(b.x-a.x,b.y-a.y)||1,px=-(b.y-a.y)/len,py=(b.x-a.x)/len,hw=Math.max(1.5,(S.band-1)/2*s);
+  g.fillStyle='rgba(255,255,255,.08)';g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=1;g.setLineDash([4,3]);g.beginPath();
+  g.moveTo(a.x+px*hw,a.y+py*hw);g.lineTo(b.x+px*hw,b.y+py*hw);g.lineTo(b.x-px*hw,b.y-py*hw);g.lineTo(a.x-px*hw,a.y-py*hw);g.closePath();g.fill();g.stroke();g.setLineDash([]);
+  g.strokeStyle='#ff8a4c';g.lineWidth=2;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();
+  const mark=(i,w,c)=>{if(i==null||!S.prof)return;const t=i/(S.prof.n-1),x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,h=hw+6;g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x+px*h,y+py*h);g.lineTo(x-px*h,y-py*h);g.stroke()};
+  mark(S.hover,1,'rgba(255,255,255,.8)');mark(S.sel,2.5,'#ff8a4c');
+  g.lineWidth=2.5;g.strokeStyle='#fff';g.fillStyle='#ff8a4c';g.beginPath();g.arc(a.x,a.y,9,0,7);g.fill();g.stroke();
+  g.fillStyle='rgba(0,0,0,.35)';g.strokeStyle='#ff8a4c';g.lineWidth=3;g.beginPath();g.arc(b.x,b.y,9,0,7);g.fill();g.stroke()}
+
+function ticks(a,b,n){const sp=b-a;if(!(sp>0))return{v:[a],d:0};const s0=sp/n,mg=10**Math.floor(Math.log10(s0)),r=s0/mg,st=(r<1.5?1:r<3?2:r<7?5:10)*mg,v=[];
+  for(let x=Math.ceil(a/st-1e-9)*st;x<=b+st*1e-9;x+=st)v.push(+x.toFixed(10));return{v,d:Math.max(0,-Math.floor(Math.log10(st)+1e-9))}}
+
+function drawPlot(){const W=plotC.clientWidth,H=plotC.clientHeight,dpr=window.devicePixelRatio||1;if(!W||!H)return;
+  if(plotC.width!==Math.round(W*dpr)||plotC.height!==Math.round(H*dpr)){plotC.width=Math.round(W*dpr);plotC.height=Math.round(H*dpr)}
+  const g=pctx;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle=col('--bg');g.fillRect(0,0,W,H);
+  const ink=col('--ink'),mute=col('--mute'),grid=col('--grid'),acc=col('--acc'),sr=S.ser;g.font='13px Archivo, system-ui, sans-serif';
+  if(!sr){g.fillStyle=mute;g.textAlign='center';g.textBaseline='middle';g.fillText('Traccia una linea lungo lo spettro nella foto',W/2,H/2);geo=null;return}
+  const nar=W<520,m={l:nar?40:58,r:14,t:18,b:46},sh=10,pw=W-m.l-m.r,ph=H-m.t-m.b-sh-6;
+  let x0=sr.xs[0],x1=sr.xs[sr.n-1];if(x0>x1)[x0,x1]=[x1,x0];if(x1===x0)x1=x0+1;
+  let mx=-Infinity,mn=Infinity;for(const c of'LRGB')if(S.ch[c])for(const v of sr.Y[c]){if(v>mx)mx=v;if(v<mn)mn=v}if(sr.refY)for(const v of sr.refY)if(v>mx)mx=v;if(!Number.isFinite(mx)){mx=1;mn=0}
+  let y0=0,y1;if(S.qty==='I')y1=S.norm?1.05:Math.max(mx*1.08,10);else if(S.qty==='T')y1=cl(mx*1.06,1.1,5);else{y0=Math.min(0,mn*1.08);y1=cl(mx*1.1,.1,3.2)}
+  const X=v=>m.l+(v-x0)/(x1-x0)*pw,Y=v=>m.t+ph-(v-y0)/(y1-y0)*ph;geo={m,pw,x0,x1};
+  g.lineWidth=1;g.strokeStyle=grid;g.fillStyle=mute;
+  const yt=ticks(y0,y1,nar?4:5),xt=ticks(x0,x1,nar?4:8);
+  g.textAlign='right';g.textBaseline='middle';for(const v of yt.v){const y=Math.round(Y(v))+.5;g.beginPath();g.moveTo(m.l,y);g.lineTo(m.l+pw,y);g.stroke();g.fillText(nf(v,yt.d),m.l-7,y)}
+  g.textAlign='center';g.textBaseline='top';for(const v of xt.v){const x=Math.round(X(v))+.5;g.beginPath();g.moveTo(x,m.t);g.lineTo(x,m.t+ph);g.stroke();g.fillText(nf(v,xt.d),x,m.t+ph+sh+10)}
+  const P=S.prof;let cm=1;for(let i=0;i<P.n;i++)cm=Math.max(cm,P.R[i],P.G[i],P.B[i]);const k=255/cm,sy=m.t+ph+4;
+  for(let i=0;i<sr.n;i++){const xa=X(sr.xs[i]),xb=X(sr.xs[Math.min(i+1,sr.n-1)]);g.fillStyle=`rgb(${P.R[i]*k|0},${P.G[i]*k|0},${P.B[i]*k|0})`;g.fillRect(Math.min(xa,xb)-.5,sy,Math.abs(xb-xa)+1,sh)}
+  g.fillStyle=mute;g.textBaseline='bottom';g.fillText(sr.nm?'Lunghezza d’onda (nm)':'Posizione lungo la linea (pixel)',m.l+pw/2,H-3);
+  const yl=S.qty==='I'?(S.norm?(nar?'Intensità rel.':'Intensità relativa'):'Intensità (0–255)'):S.qty==='T'?'Trasmittanza':'Assorbanza';
+  if(!nar){g.save();g.translate(12,m.t+ph/2);g.rotate(-Math.PI/2);g.textBaseline='middle';g.fillText(yl,0,0);g.restore()}
+  g.save();g.beginPath();g.rect(m.l,m.t,pw,ph);g.clip();
+  const path=a=>{g.beginPath();for(let i=0;i<sr.n;i++){const x=X(sr.xs[i]),y=Y(a[i]);i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()};
+  if(sr.refY){g.setLineDash([5,4]);g.strokeStyle=mute;g.lineWidth=1.5;path(sr.refY);g.setLineDash([])}
+  const cc={R:col('--cR'),G:col('--cG'),B:col('--cB'),L:ink};g.lineJoin='round';
+  for(const c of['R','G','B','L'])if(S.ch[c]){g.strokeStyle=cc[c];g.lineWidth=c==='L'?2:1.5;path(sr.Y[c])}
+  const xAt=i=>sr.nm?lam(i):i,vline=(x,c,w,dash)=>{g.strokeStyle=c;g.lineWidth=w;g.setLineDash(dash||[]);g.beginPath();g.moveTo(x,m.t);g.lineTo(x,m.t+ph);g.stroke();g.setLineDash([])};
+  if(S.hover!=null)vline(X(xAt(S.hover)),mute,1,[2,3]);if(S.sel!=null)vline(X(xAt(S.sel)),acc,2);
+  g.restore();
+  g.fillStyle=acc;for(const c of S.cal){const x=X(xAt(c.p));g.beginPath();g.moveTo(x-5,m.t-8);g.lineTo(x+5,m.t-8);g.lineTo(x,m.t-1);g.closePath();g.fill()}
+  g.font='12px Archivo, system-ui, sans-serif';g.textAlign='center';g.textBaseline='bottom';const placed=[];
+  for(const pk of[...S.peaks].sort((a,b)=>b.v-a.v).slice(0,nar?5:10)){const x=X(pk.x),y=Y(pk.v),t=nf(pk.x,sr.nm?1:0),w=g.measureText(t).width+8;if(x<m.l||x>m.l+pw||placed.some(q=>Math.abs(q-x)<w))continue;placed.push(x);
+    g.fillStyle=ink;g.beginPath();g.arc(x,y,2.5,0,7);g.fill();g.fillText(t,cl(x,m.l+w/2,m.l+pw-w/2),Math.max(m.t+13,y-5))}}
+
+function readout(){const sr=S.ser,el=$('readout');if(!sr){el.textContent='';return}const i=S.hover;
+  if(i==null){el.textContent=`${sr.n} campioni lungo la linea · banda di ${S.band} px · passa sul grafico per leggere i valori, tocca per scegliere un picco`;return}
+  const d=S.qty==='I'?(S.norm?3:1):3,Y=sr.Y,parts=[];if(sr.nm)parts.push(`λ ${nf(lam(i),1)} nm`);parts.push(`pixel ${i}`);
+  parts.push(`${S.qty==='I'?'luminosità':S.qty==='T'?'T':'A'} ${nf(Y.L[i],d)}`,`R ${nf(Y.R[i],d)}  G ${nf(Y.G[i],d)}  B ${nf(Y.B[i],d)}`);el.textContent=parts.join(' · ')}
+
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function ui(){const p=S.prof;
+  $('xpx').setAttribute('aria-pressed',String(!(S.fit&&S.xmode==='nm')));$('xnm').setAttribute('aria-pressed',String(!!(S.fit&&S.xmode==='nm')));$('xnm').disabled=!S.fit;
+  $('qty').value=S.qty;$('qty').options[1].disabled=$('qty').options[2].disabled=!S.ref;$('norm').disabled=S.qty!=='I';
+  $('bandv').textContent=S.band+' px';$('promv').textContent=S.prom+'%';
+  const w=$('warn');if(p&&p.sat>.005){w.hidden=false;w.textContent=`Attenzione: il ${nf(p.sat*100,1)}% dei pixel nella banda è saturo (255). Le righe più luminose risultano tagliate: abbassa l'esposizione o allontana la sorgente.`}else w.hidden=true;
+  $('selv').textContent=S.sel!=null?`pixel ${nf(S.sel,1)}`+(S.fit?` (ora ≈ ${nf(lam(S.sel),1)} nm)`:''):'nessuno: tocca un picco nel grafico';
+  $('caltab').innerHTML=S.cal.length?S.cal.map((c,i)=>`<tr><td>${nf(c.p,1)}</td><td>${nf(c.l,1)}</td><td>${S.fit&&S.cal.length>S.fit.deg+1?nf(lam(c.p)-c.l,2):'—'}</td><td><button class="x" type="button" data-i="${i}" aria-label="Rimuovi punto">×</button></td></tr>`).join(''):'<tr><td class="e" colspan="4">Nessun punto di calibrazione.</td></tr>';
+  $('deg').hidden=S.cal.length<3;$('deg').value=String(S.deg);
+  const f=S.fit;$('fit').textContent=f?(()=>{const mid=S.prof?(S.prof.n-1)/2:f.pc,dd=disp(mid),l0=S.prof?lam(0):NaN,l1=S.prof?lam(S.prof.n-1):NaN;
+    return`Calibrazione ${f.deg===2?'quadratica':'lineare'} su ${S.cal.length} punti: circa ${nf(Math.abs(dd),3)} nm per pixel; la linea va da ${nf(l0,0)} a ${nf(l1,0)} nm.`})():S.cal.length===1?'Aggiungi almeno un altro punto.':'';
+  $('calwarn').hidden=!calMoved();
+  $('pktab').innerHTML=S.peaks.length?S.peaks.slice(0,25).map((q,k)=>`<tr><td>${k+1}</td><td>${nf(q.i,1)}</td><td>${S.fit?nf(lam(q.i),1):'—'}</td><td>${nf(q.v,S.qty==='I'&&!S.norm?0:3)}</td></tr>`).join(''):'<tr><td class="e" colspan="4">Nessun picco con questa sensibilità.</td></tr>';
+  $('clrref').disabled=!S.ref;$('refv').textContent=S.ref?`Riferimento salvato (${S.ref.R.length} campioni). Scegli «Trasmittanza» o «Assorbanza» sopra il grafico.`:'Nessun riferimento salvato.'}
+
+/* Interazione con la foto */
+function toImg(e){const r=imgC.getBoundingClientRect();return{x:cl((e.clientX-r.left)/scale,0,S.w-1),y:cl((e.clientY-r.top)/scale,0,S.h-1)}}
+function segDist(p,L){const dx=L.x2-L.x1,dy=L.y2-L.y1,l2=dx*dx+dy*dy||1,t=cl(((p.x-L.x1)*dx+(p.y-L.y1)*dy)/l2,0,1);return Math.hypot(p.x-L.x1-t*dx,p.y-L.y1-t*dy)}
+imgC.addEventListener('pointerdown',e=>{if(!S.w)return;e.preventDefault();const p=toImg(e),L=S.line,hs=24/scale;oldLine=L?{...L}:null;drag=null;
+  if(L){const d1=Math.hypot(p.x-L.x1,p.y-L.y1),d2=Math.hypot(p.x-L.x2,p.y-L.y2);if(d1<hs&&d1<=d2)drag={k:1};else if(d2<hs)drag={k:2};else if(segDist(p,L)<14/scale)drag={k:0,p,l0:{...L}}}
+  if(!drag){S.line={x1:p.x,y1:p.y,x2:p.x,y2:p.y};drag={k:2,fresh:true}}
+  try{imgC.setPointerCapture(e.pointerId)}catch(_){}sched()});
+imgC.addEventListener('pointermove',e=>{if(!drag)return;const p=toImg(e),L=S.line;
+  if(drag.k===1){L.x1=p.x;L.y1=p.y}else if(drag.k===2){L.x2=p.x;L.y2=p.y}
+  else{const l=drag.l0,dx=cl(p.x-drag.p.x,-Math.min(l.x1,l.x2),S.w-1-Math.max(l.x1,l.x2)),dy=cl(p.y-drag.p.y,-Math.min(l.y1,l.y2),S.h-1-Math.max(l.y1,l.y2));S.line={x1:l.x1+dx,y1:l.y1+dy,x2:l.x2+dx,y2:l.y2+dy}}
+  sched()});
+const endDrag=()=>{if(!drag)return;if(drag.fresh&&Math.hypot(S.line.x2-S.line.x1,S.line.y2-S.line.y1)*scale<10&&oldLine)S.line=oldLine;drag=null;sched()};
+imgC.addEventListener('pointerup',endDrag);imgC.addEventListener('pointercancel',endDrag);
+
+/* Interazione con il grafico */
+function idxAt(e){if(!geo||!S.ser)return null;const r=plotC.getBoundingClientRect(),cx=e.clientX-r.left,{m,pw,x0,x1}=geo;if(cx<m.l-4||cx>m.l+pw+4)return null;
+  const v=x0+(cx-m.l)/pw*(x1-x0),xs=S.ser.xs;let b=0,bd=Infinity;for(let i=0;i<xs.length;i++){const d=Math.abs(xs[i]-v);if(d<bd){bd=d;b=i}}return b}
+plotC.addEventListener('pointermove',e=>{const i=idxAt(e);if(i!==S.hover){S.hover=i;drawImg();drawPlot();readout()}});
+plotC.addEventListener('pointerleave',()=>{S.hover=null;drawImg();drawPlot();readout()});
+plotC.addEventListener('click',e=>{const i=idxAt(e);if(i==null)return;S.sel=$('snap').checked?snap(i):i;if(e.pointerType==='touch')S.hover=null;render()});
+
+/* Caricamento immagini */
+function loadFile(f){if(!f)return;const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{stopLive();const keep=S.cal.length>0;setImage(im,im.naturalWidth,im.naturalHeight,keep);URL.revokeObjectURL(u);S.sel=null;S.hover=null;
+    note(`Foto: ${f.name||'dalla fotocamera'} · ${S.w}×${S.h} px`+(keep?' · linea e calibrazione mantenute':''));update()};
+  im.onerror=()=>{URL.revokeObjectURL(u);note('Non riesco a leggere questa immagine. Prova con un file JPG o PNG.')};im.src=u}
+for(const id of['shot','pick'])$(id).addEventListener('change',e=>{loadFile(e.target.files[0]);e.target.value=''});
+const stage=$('stage');stage.addEventListener('dragover',e=>e.preventDefault());stage.addEventListener('drop',e=>{e.preventDefault();loadFile(e.dataTransfer.files[0])});
+
+/* Fotocamera dal vivo (funziona solo su una pagina https che consente la fotocamera) */
+function stopLive(){if(!S.live)return;for(const t of S.live.st.getTracks())t.stop();S.live=null;$('livebar').hidden=true;$('live').textContent='Fotocamera dal vivo'}
+function liveLoop(){const L=S.live;if(!L)return;const v=L.v,now=performance.now();
+  if(v.videoWidth&&now-L.t>80){L.t=now;if(L.first){setImage(v,v.videoWidth,v.videoHeight,S.cal.length>0);L.first=false;note(`Fotocamera dal vivo · ${S.w}×${S.h} px. Premi «Ferma» per tenere il fotogramma.`)}
+    else{sctx.drawImage(v,0,0,S.w,S.h);S.data=sctx.getImageData(0,0,S.w,S.h).data}update()}
+  requestAnimationFrame(liveLoop)}
+$('live').addEventListener('click',async()=>{if(S.live){stopLive();note('Fotogramma fermato: puoi analizzarlo con calma.');return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){note('La fotocamera dal vivo non è disponibile in questa vista. Usa «Scatta foto»: sul telefono apre la fotocamera.');return}
+  try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    const v=$('vid');v.srcObject=st;await v.play();S.live={st,v,first:true,t:0};$('live').textContent='Ferma';$('livebar').hidden=false;
+    const tr=st.getVideoTracks()[0],cap=tr&&tr.getCapabilities?tr.getCapabilities():{},ex=$('exp');
+    if(cap.exposureCompensation){ex.min=cap.exposureCompensation.min;ex.max=cap.exposureCompensation.max;ex.step=cap.exposureCompensation.step||.1;ex.value=(tr.getSettings().exposureCompensation)||0;$('expwrap').hidden=false;
+      ex.oninput=()=>{tr.applyConstraints({advanced:[{exposureCompensation:+ex.value}]}).catch(()=>{})}}else $('expwrap').hidden=true;
+    liveLoop()}
+  catch(err){note('La fotocamera dal vivo non è disponibile qui (permesso negato o pagina non https). Usa «Scatta foto»: sul telefono apre la fotocamera.')}});
+
+/* Controlli */
+$('auto').addEventListener('click',()=>{if(!S.w)return;autoDetect();S.sel=null;update()});
+$('band').addEventListener('input',e=>{S.band=+e.target.value;sched()});
+$('smooth').addEventListener('input',e=>{S.smooth=+e.target.value;sched()});
+$('prom').addEventListener('input',e=>{S.prom=+e.target.value;sched()});
+$('xpx').addEventListener('click',()=>{S.xmode='px';S.hover=null;update()});
+$('xnm').addEventListener('click',()=>{if(S.fit){S.xmode='nm';S.hover=null;update()}});
+$('qty').addEventListener('change',e=>{S.qty=e.target.value;update()});
+$('norm').addEventListener('change',e=>{S.norm=e.target.checked;update()});
+for(const c of'LRGB')$('ch'+c).addEventListener('change',e=>{S.ch[c]=e.target.checked;update()});
+$('chips').innerHTML=PRESETS.map(([l,t],i)=>{const c=wl2rgb(l).map(v=>Math.round(v*255));return`<button class="chip" type="button" data-i="${i}"><span class="dot" style="background:rgb(${c})"></span>${esc(nf(l,1))} · ${esc(t)}</button>`}).join('');
+function addCal(l){if(S.sel==null){msgCal('Prima tocca nel grafico il picco che corrisponde a questa riga.');return}
+  if(!(l>=200&&l<=1200)){msgCal('Scrivi una lunghezza d\'onda tra 200 e 1200 nm.');return}
+  S.cal=S.cal.filter(c=>Math.abs(c.p-S.sel)>1.5);S.cal.push({p:S.sel,l});S.cal.sort((a,b)=>a.p-b.p);S.calKey=key();S.sel=null;$('nm').value='';doFit();if(S.fit&&S.cal.length===2)S.xmode='nm';update()}
+function msgCal(t){$('selv').textContent=t}
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const l=PRESETS[+b.dataset.i][0];if(S.sel==null){$('nm').value=l;msgCal('Ora tocca nel grafico il picco di questa riga, poi «Aggiungi punto».');return}addCal(l)});
+$('addcal').addEventListener('click',()=>addCal(parseFloat(String($('nm').value).replace(',','.'))));
+$('nm').addEventListener('keydown',e=>{if(e.key==='Enter')$('addcal').click()});
+$('caltab').addEventListener('click',e=>{const b=e.target.closest('.x');if(!b)return;S.cal.splice(+b.dataset.i,1);doFit();if(!S.fit)S.xmode='px';update()});
+$('deg').addEventListener('change',e=>{S.deg=+e.target.value;doFit();update()});
+$('clrcal').addEventListener('click',()=>{S.cal=[];S.fit=null;S.calKey=null;S.xmode='px';update()});
+$('restore').addEventListener('click',()=>{const k=S.calKey;if(!k)return;S.line={x1:k.x1*S.w,y1:k.y1*S.h,x2:k.x2*S.w,y2:k.y2*S.h};update()});
+$('setref').addEventListener('click',()=>{if(!S.prof)return;const p=S.prof;S.ref={R:Float32Array.from(p.R),G:Float32Array.from(p.G),B:Float32Array.from(p.B)};update()});
+$('clrref').addEventListener('click',()=>{S.ref=null;S.qty='I';update()});
+$('showref').addEventListener('change',e=>{S.showRef=e.target.checked;update()});
+$('fmt').addEventListener('change',e=>{S.fmt=e.target.value});
+
+/* Esportazione */
+function csv(){const sr=S.ser;if(!sr)return'';const it=S.fmt==='it',sep=it?';':',',f=(v,d)=>{const s=Number.isFinite(v)?v.toFixed(d):'';return it?s.replace('.',','):s};
+  const h=['pixel'];if(S.fit)h.push('lunghezza_onda_nm');h.push('R','G','B','luminosita');if(sr.refL)h.push('luminosita_riferimento','trasmittanza','assorbanza');
+  const rows=[h.join(sep)];for(let i=0;i<sr.n;i++){const r=[String(i)];if(S.fit)r.push(f(lam(i),2));r.push(f(sr.I.R[i],2),f(sr.I.G[i],2),f(sr.I.B[i],2),f(sr.I.L[i],2));
+    if(sr.refL){const t=sr.I.L[i]/Math.max(sr.refL[i],1);r.push(f(sr.refL[i],2),f(t,4),f(-Math.log10(Math.max(t,1e-3)),4))}rows.push(r.join(sep))}
+  return rows.join('\r\n')}
+let DL=null;try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(_){}
+async function save(name,data){if(DL){try{await DL.save({filename:name,data});msg('File salvato.')}catch(e){if(!e||e.code!=='declined')msg('Qui il download non è disponibile: usa «Copia dati».')}return}
+  try{const b=data instanceof Blob?data:new Blob([data],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+  catch(_){msg('Download non riuscito: usa «Copia dati».')}}
+$('dlcsv').addEventListener('click',()=>{const t=csv();if(!t){msg('Non ci sono dati: traccia prima una linea.');return}save('spettro.csv',t)});
+$('dlpng').addEventListener('click',()=>{if(!S.ser){msg('Non c\'è ancora un grafico.');return}plotC.toBlob(b=>{if(b)save('spettro.png',b)},'image/png')});
+$('cpcsv').addEventListener('click',()=>{const t=csv();if(!t){msg('Non ci sono dati: traccia prima una linea.');return}const box=$('csvbox');
+  const fallback=()=>{box.hidden=false;box.value=t;box.focus();box.select();msg('Seleziona il testo qui sotto e copialo.')};
+  try{navigator.clipboard.writeText(t).then(()=>{box.hidden=true;msg(`Copiate ${S.ser.n} righe: incollale in un foglio di calcolo.`)},fallback)}catch(_){fallback()}});
+
+/* Avvio con l'immagine di esempio, già calibrata */
+const sample=makeSample();setImage(sample,sample.width,sample.height,false);
+S.line={x1:160,y1:360,x2:1240,y2:360};S.band=21;$('band').value=21;profile();S.ser=series();
+for(const l of[435.8,546.1,611.6]){S.cal.push({p:snap(220+(l-400)*3.2-160),l})}S.calKey=key();doFit();S.xmode='nm';
+note('Immagine di esempio generata al computer: lampada fluorescente simulata, già calibrata con tre righe. Scatta una foto per usare la tua.');
+update();
+const ro=new ResizeObserver(()=>{drawImg();drawPlot()});ro.observe(stage);ro.observe($('fig'));
+const mo=new MutationObserver(()=>render());mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>render())}catch(_){}
+}
+</script>
+</body>
+</html>
